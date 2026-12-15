@@ -40,6 +40,8 @@ Scope: `marketplace` = the request names the connection's marketplace; `seller_r
 | `get_competitive_summary` | pricing | Product Pricing 2022-05-01 getCompetitiveSummary | Pricing | all 23 | marketplace | none (read) | no | no |
 | `get_featured_offer_expected_price` | pricing | Product Pricing 2022-05-01 getFeaturedOfferExpectedPriceBatch | Pricing | all 23 | marketplace | none (read) | no | no |
 | `set_price` | pricing | Listings Items 2021-08-01 patchListingsItem (purchasable_offer only) | Product Listing | all 23 | marketplace | `amazon_price_update` | no | no |
+| `estimate_fees_for_sku` | pricing | Product Fees v0 getMyFeesEstimateForSKU | Product Listing or Pricing | all 23 | marketplace | none (read) | no | no |
+| `estimate_fees_for_asin` | pricing | Product Fees v0 getMyFeesEstimateForASIN | Product Listing or Pricing | all 23 | marketplace | none (read) | no | no |
 | `get_fba_inventory` | inventory | FBA Inventory v1 getInventorySummaries | Amazon Fulfillment | all 23 | marketplace | none (read) | no | no |
 | `get_fbm_quantity` | inventory | Listings Items 2021-08-01 getListingsItem (includedData fulfillmentAvailability) | Product Listing | all 23 | marketplace | none (read) | no | no |
 | `set_fbm_quantity` | inventory | Listings Items 2021-08-01 getListingsItem (includedData fulfillmentAvailability)<br>Listings Items 2021-08-01 patchListingsItem (fulfillment_availability only) | Product Listing | all 23 | marketplace | `amazon_fbm_quantity_update` | no | no |

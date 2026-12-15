@@ -1355,6 +1355,66 @@ forms:
     required: false
     help_text: 'Locale for issue messages, for example en_US or de_DE. Defaults to the marketplace language. Allowed: up to 5 characters.'
     placeholder: en_GB
+- operation_id: estimate_fees_for_sku
+  title: Estimate fees for my SKU
+  fields:
+  - name: sku
+    label: SKU
+    widget_type: text
+    required: true
+    help_text: 'Your seller SKU. Any character is allowed; it is sent percent-encoded. Allowed: up to 200 characters.'
+    placeholder: MUG-BLUE-01
+  - name: price
+    label: Price
+    widget_type: text
+    required: true
+    help_text: 'The item price to estimate fees for, as a decimal string in the marketplace currency, for example "19.99". It does not have to be the current price, and the listing is not changed. Allowed: up to 24 characters.'
+    placeholder: '19.90'
+  - name: fulfilled_by
+    label: Fulfilled by
+    widget_type: select
+    required: true
+    help_text: Amazon (FBA) adds Amazon's fulfillment fees; Merchant (FBM) means you ship the order.
+    options:
+    - value: Amazon
+      label: Amazon
+    - value: Merchant
+      label: Merchant
+  - name: shipping_price
+    label: Shipping price
+    widget_type: text
+    required: false
+    help_text: 'What the buyer pays for shipping, as a decimal string, for example "3.50". Leave empty for free shipping. Allowed: up to 24 characters.'
+- operation_id: estimate_fees_for_asin
+  title: Estimate fees for an ASIN
+  fields:
+  - name: asin
+    label: ASIN
+    widget_type: text
+    required: true
+    help_text: 'The 10-character Amazon Standard Identification Number. Allowed: up to 10 characters.'
+    placeholder: B000000000
+  - name: price
+    label: Price
+    widget_type: text
+    required: true
+    help_text: 'The item price to estimate fees for, as a decimal string in the marketplace currency, for example "19.99". It does not have to be the current price, and the listing is not changed. Allowed: up to 24 characters.'
+    placeholder: '19.90'
+  - name: fulfilled_by
+    label: Fulfilled by
+    widget_type: select
+    required: true
+    help_text: Amazon (FBA) adds Amazon's fulfillment fees; Merchant (FBM) means you ship the order.
+    options:
+    - value: Amazon
+      label: Amazon
+    - value: Merchant
+      label: Merchant
+  - name: shipping_price
+    label: Shipping price
+    widget_type: text
+    required: false
+    help_text: 'What the buyer pays for shipping, as a decimal string, for example "3.50". Leave empty for free shipping. Allowed: up to 24 characters.'
 - operation_id: get_fba_inventory
   title: Get FBA inventory
   fields:

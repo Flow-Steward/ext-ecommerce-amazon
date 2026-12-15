@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.16
+
+### Added
+
+- **Estimate fees for my SKU** and **Estimate fees for an ASIN**: what Amazon
+  would charge at a given price, fulfilled by Amazon or by the merchant, with
+  each fee and the price minus Amazon's total. Both only read and need no role
+  beyond Product Listing, which every connection already has. When Amazon cannot
+  estimate, the step fails instead of reporting no fees.
+
 ## 0.2.15
 
 ### Added

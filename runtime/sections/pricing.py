@@ -412,12 +412,13 @@ def _get_featured_offer_expected_price(context: Context) -> dict[str, Any]:
 # -- price update ----------------------------------------------------------------
 
 
-def price_number(value: Any, name: str) -> int | float:
+def price_number(value: Any, name: str, *, allow_zero: bool = False) -> int | float:
     """A decimal string as the JSON number Amazon expects, only if it is exact."""
     text_value = validation.decimal_string(value, name)
     amount = Decimal(text_value)
-    if amount <= 0:
-        raise ExtensionError(errors.INVALID_PAYLOAD, f"input.{name} must be greater than zero")
+    if amount < 0 or (amount == 0 and not allow_zero):
+        limit = "zero or more" if allow_zero else "greater than zero"
+        raise ExtensionError(errors.INVALID_PAYLOAD, f"input.{name} must be {limit}")
     if len(amount.normalize().as_tuple().digits) > MAX_PRICE_DIGITS:
         raise ExtensionError(errors.INVALID_PAYLOAD, f"input.{name} has too many digits")
     if amount == amount.to_integral_value():
@@ -426,6 +427,10 @@ def price_number(value: Any, name: str) -> int | float:
     if Decimal(repr(number)) != amount:  # pragma: no cover - excluded by the digit limit
         raise ExtensionError(errors.INVALID_PAYLOAD, f"input.{name} cannot be sent exactly")
     return number
+
+
+def marketplace_currency(context: Context) -> str:
+    return MARKETPLACE_CURRENCIES[context.connection.marketplace.code]
 
 
 def _offer_value(

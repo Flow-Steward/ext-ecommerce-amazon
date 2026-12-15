@@ -45,6 +45,8 @@ yet. Sandbox and fixtures are not evidence of live behaviour.
 | Finances | US MFN orders need `omit_marketplace_filter` with 2024-06-19 `listTransactions` (Amazon's note); behaviour in other marketplaces. |
 | Listings | `merchant_suggested_asin` value shape and the `PRODUCT` default product type for offer-only listings. |
 | Pricing | Full shape of a B2B `our_price` entry in `purchasable_offer` (the `audience: B2B` selector is documented, a complete example is not). |
+| Fees | Whether `TotalFeesEstimate` includes tax on the fees, and whether the price sent should include VAT (Amazon's pages do not say). |
+| Fees | Whether the static Sandbox answers only its sample request (US marketplace, USD 10 price and shipping, fixed identifier). |
 | Inventory | Whether `fulfillment_availability` needs `marketplace_id` in a merge patch. |
 | Orders | That Orders 2026-01-01 returns `fulfillment` and `proceeds` (order and item level) only when `includedData` names FULFILLMENT and PROCEEDS, as the model's optional sections suggest; the extension always asks for both. |
 | Documents | That every presigned feed, report and schema URL Amazon returns is on an Amazon S3 host (`*.s3*.amazonaws.com`); any other `amazonaws.com` host is refused. |

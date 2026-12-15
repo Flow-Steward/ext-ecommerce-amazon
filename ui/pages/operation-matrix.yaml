@@ -99,6 +99,10 @@ components:
 
     - **Set a price** (`set_price`): Listings Items 2021-08-01 patchListingsItem (purchasable_offer only). Roles: Product Listing. Marketplaces: all 23. Scope: this connection''s marketplace. Changes Amazon (amazon_price_update). Personal data: no. File: no.
 
+    - **Estimate fees for my SKU** (`estimate_fees_for_sku`): Product Fees v0 getMyFeesEstimateForSKU. Roles: Product Listing or Pricing. Marketplaces: all 23. Scope: this connection''s marketplace. Read only. Personal data: no. File: no.
+
+    - **Estimate fees for an ASIN** (`estimate_fees_for_asin`): Product Fees v0 getMyFeesEstimateForASIN. Roles: Product Listing or Pricing. Marketplaces: all 23. Scope: this connection''s marketplace. Read only. Personal data: no. File: no.
+
     '
 - component_id: matrix_inventory
   type: markdown

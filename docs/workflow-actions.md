@@ -80,6 +80,20 @@ Test runs suppress feed uploads and report requests because both create resource
 in Amazon. Use the dedicated **Get buyer and shipping address** action to read
 buyer or recipient data with the corresponding Amazon role.
 
+## Estimate Amazon's fees before setting a price
+
+Use **Estimate fees for my SKU** (`estimate_fees_for_sku`) with **SKU**
+`MUG-BLUE-01`, decimal text **Price** `19.90` and **Fulfilled by** `Amazon` or
+`Merchant`. For a product you do not list yet, use **Estimate fees for an ASIN**
+(`estimate_fees_for_asin`). The price is in the marketplace currency.
+
+`result.total_fees` is Amazon's total and `result.fees` lists each fee.
+`result.price_minus_fees` is the price plus shipping minus that total. It is not
+profit: VAT, your postage and the cost of the goods are not deducted. Amazon
+calls the figures estimates and does not guarantee them. If Amazon cannot
+estimate, the step fails; it never reports a missing fee as zero. Amazon allows
+about one estimate per second.
+
 ## Select other operation families
 
 | Need | How to compose the existing actions |

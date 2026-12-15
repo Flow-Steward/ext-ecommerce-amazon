@@ -22,7 +22,7 @@ components:
          Finance and Accounting for its workflow actions.
          Add the further roles for what your workflows will do; the Operation
          matrix page lists the role each method needs:
-         - *Product Listing*: listings, requirements, feeds, delete_listing; also
+         - *Product Listing*: listings, requirements, feeds, fee estimates, delete_listing; also
            needed for the India inbound steps.
          - *Pricing*: prices and offers.
          - *Inventory and Order Tracking*: orders, FBM inventory, confirm_shipment.
