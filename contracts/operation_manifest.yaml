@@ -3,7 +3,7 @@
 operations:
 - operation_id: test_connection
   display_name: Test the connection
-  description: Checks that the token works, that the seller sells in the connection's marketplace, and that Amazon accepts the connection's Seller ID. Reports each check separately.
+  description: Checks the seller and marketplace in production. In Sandbox, checks that Amazon returns a test response.
   operation_kind: source
   category: ecommerce
   connection_type_ids:
@@ -90,7 +90,7 @@ operations:
   - internal_error
 - operation_id: verify_connection
   display_name: Verify the connection
-  description: Runs after a refresh token is imported and confirms the seller and marketplace.
+  description: Verifies the production seller and marketplace or checks the Sandbox endpoint after a refresh token is imported.
   operation_kind: source
   category: ecommerce
   connection_type_ids:

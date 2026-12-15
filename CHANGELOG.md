@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.15
+
+### Added
+
+- **API environment** on the connection: `production` (default) or `sandbox`.
+  A Sandbox connection sends every call to Amazon's test servers for its
+  marketplace and never falls back to production. Its check only confirms that
+  Amazon's test server answers; Sandbox returns sample data, not the seller's own.
+- Setup Guide help for *Amazon denied access during verification* (HTTP 403).
+
+### Changed
+
+- Requires Flow Steward 0.9.24 or later (host contract 1.10.0).
+- Verified connection names start with the environment and marketplace, for
+  example *Amazon Production UK · Mugs Ltd · Seller ID*. Existing connections
+  stay in production and get the new name the next time they are verified.
+
 ## 0.2.14
 
 ### Security

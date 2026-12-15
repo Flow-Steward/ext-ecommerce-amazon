@@ -3,10 +3,17 @@
 Create a private SP-API application and configure its LWA Client ID and secret
 in the extension's **Setup Guide**. Self-authorize the seller in Seller Central
 and import the refresh token. Add a project connection with the seller ID and
-marketplace, then run **Test the connection**. The connection identifies one
-seller and marketplace; the Operation matrix states when a method reads data
-across that seller's region. Product Listing is required for verification; other
-roles depend on the chosen actions. Keep credentials in connection secrets.
+marketplace, then choose **API environment** and run **Test the connection**.
+Product Listing covers both production verification calls. Other roles depend on
+the chosen actions. Keep credentials in connection secrets.
+
+For Sandbox workflows, choose the **Amazon Sandbox** connection and use the
+sample parameters specified by [Amazon's API models](https://developer-docs.amazon.com/sp-api/docs/sp-api-sandbox)
+for static operations. Flow Steward's **Test run** suppresses write actions in
+both environments. To exercise an Amazon write in Sandbox, use a regular run
+with the Sandbox connection selected for the Amazon action. Changing the API
+environment with **Edit** also changes it for workflows that use that connection.
+Keep separate connections to use both environments.
 
 Use action names from the builder; IDs below identify the existing actions.
 Example SKUs, ASINs and order IDs show formats only. Replace them with real

@@ -3,7 +3,7 @@
 actions:
 - action_id: test_connection
   title: Test the connection
-  description: Checks that the token works, that the seller sells in the connection's marketplace, and that Amazon accepts the connection's Seller ID. Reports each check separately.
+  description: Checks the seller and marketplace in production. In Sandbox, checks that Amazon returns a test response.
   required_scopes:
   - extension:invoke
   handler:
@@ -47,7 +47,7 @@ actions:
   - internal_error
 - action_id: verify_connection
   title: Verify the connection
-  description: Runs after a refresh token is imported and confirms the seller and marketplace.
+  description: Verifies the production seller and marketplace or checks the Sandbox endpoint after a refresh token is imported.
   required_scopes:
   - extension:invoke
   handler:

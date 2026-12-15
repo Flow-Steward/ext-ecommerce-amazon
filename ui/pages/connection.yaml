@@ -1,12 +1,12 @@
 page_id: connection
 title: Connection
-description: Add and manage Amazon connections — one per seller account and marketplace.
+description: Add and manage Amazon connections for each seller, marketplace and API environment.
 project_scoped: true
 components:
   - component_id: amazon_seller_connections
     type: connection_form
     title: Amazon seller accounts
-    description: Add a connection by importing the refresh token from the seller's self-authorization, with the Seller ID and the marketplace.
+    description: Import the seller's refresh token and select the Seller ID, marketplace and API environment.
     data:
       oauth_provider_id: amazon_lwa
       connection_type: amazon_seller
@@ -22,22 +22,22 @@ components:
       it encrypted and renews the one-hour access tokens itself. Workflow steps only
       ever receive the current access token, and never show it.
 
-      **The Seller ID you type is checked.** After the import, the extension asks
-      Amazon whether the seller sells in the chosen marketplace and whether the
-      token may act for that Seller ID. If either check fails, the connection is
-      marked as needing attention and **Test the connection** says which check
-      failed.
+      **Production** checks marketplace participation and access to the seller's
+      listings. **Test the connection** reports each check.
 
-      **The connection's name is the one Amazon confirmed.** Once the checks pass,
-      Flow Steward shows *store name · Amazon marketplace · Seller ID* (or
-      *Amazon marketplace · Seller ID* without a store name) instead of the name
-      typed at import. The workflow connection picker shows only this name, so it
-      always carries the marketplace and the Seller ID; a long store name is
-      shortened, those two are never cut.
+      **Sandbox** uses Amazon's test endpoints. Its connection check expects a
+      sample response, and the workflow picker labels it **Amazon Sandbox**.
+      Use **Edit** to change the API environment and verify it with the saved
+      refresh token. Workflows using that connection will use the new environment
+      after verification. Keep a separate connection if you need both environments.
 
-      **Every connection needs Product Listing** (or Inventory and Order Tracking),
-      even for finance-only workflows: the Seller ID check calls Listings Items
-      searchListingsItems. The other roles depend on the methods you use.
+      **Connection names** start with the saved environment and marketplace after
+      verification. For example, *Amazon Production UK · Mugs Ltd · Seller ID*
+      or *Amazon Sandbox UK · Seller ID*. The same name appears in the workflow
+      picker after you select a connection.
+
+      **Product Listing** covers both production verification calls. The roles
+      required by workflow actions depend on the methods you use.
 
       **One connection is one marketplace.** Every call goes to the connection's
       region, and methods marked marketplace in the Operation matrix name the

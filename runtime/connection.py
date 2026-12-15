@@ -6,10 +6,11 @@ and hands this extension only the current access token in
 ``action.target.connection.secrets.access_token``. The refresh token and the LWA
 client secret never reach this process.
 
-The non-secret settings are ``seller_id`` and ``marketplace``, validated by the
-platform against the connection type's ``config_schema`` and re-checked here.
-``oauth`` is the platform-owned partition; its ``subject`` is the seller ID the
-post-connect check confirmed, and when present it must match ``seller_id``.
+The non-secret settings are ``seller_id``, ``marketplace`` and ``api_environment``.
+The platform validates them against the connection type's ``config_schema``;
+the runtime also checks them before selecting an Amazon endpoint. A Sandbox
+subject includes its environment and marketplace so the test connection
+remains distinct from the production seller's verified identity.
 
 Nothing here is cached or stored at module level, so two connections used one
 after the other in the same worker process cannot see each other's token.
@@ -19,7 +20,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from . import errors
@@ -28,7 +29,7 @@ from .marketplaces import Marketplace, marketplace_for_code
 
 CONNECTION_TYPE_ID = "amazon_seller"
 
-CONFIG_FIELDS: frozenset[str] = frozenset({"seller_id", "marketplace", "oauth"})
+CONFIG_FIELDS: frozenset[str] = frozenset({"seller_id", "marketplace", "api_environment", "oauth"})
 SECRET_FIELDS: frozenset[str] = frozenset({"access_token"})
 
 #: An Amazon merchant token: upper-case letters and digits.
@@ -49,10 +50,26 @@ class Connection:
     seller_id: str
     marketplace: Marketplace
     _access_token: str = field(repr=False)
+    api_environment: str = "production"
+    _verified_subject: str = field(default="", repr=False)
+
+    @property
+    def is_sandbox(self) -> bool:
+        return self.api_environment == "sandbox"
 
     @property
     def api_base_url(self) -> str:
+        if self.is_sandbox:
+            return f"https://sandbox.{self.marketplace.api_host}"
         return self.marketplace.api_base_url
+
+    @property
+    def subject(self) -> str:
+        if self._verified_subject:
+            return self._verified_subject
+        if self.is_sandbox:
+            return f"sandbox:{self.marketplace.code}:{self.seller_id}"
+        return self.seller_id
 
     @property
     def marketplace_id(self) -> str:
@@ -95,7 +112,9 @@ def _access_token(value: Any) -> str:
     return text
 
 
-def connection_from_payload(payload: Mapping[str, Any], *, connection_ref: str) -> Connection:
+def connection_from_payload(
+    payload: Mapping[str, Any], *, connection_ref: str, verify_settings: bool = False
+) -> Connection:
     """Validate the selected connection before any outbound request.
 
     The operation's ``connection_ref`` must name the connection the host hydrated,
@@ -127,28 +146,61 @@ def connection_from_payload(payload: Mapping[str, Any], *, connection_ref: str) 
         connection_id=connection_id,
         config=config,
         access_token=secrets.get("access_token"),
+        verify_settings=verify_settings,
     )
 
 
 def connection_from_parts(
-    *, connection_id: str, config: Mapping[str, Any], access_token: Any
+    *,
+    connection_id: str,
+    config: Mapping[str, Any],
+    access_token: Any,
+    verify_settings: bool = False,
 ) -> Connection:
     seller_id = normalize_seller_id(config.get("seller_id"))
     marketplace = marketplace_for_code(config.get("marketplace"))
-    oauth = config.get("oauth")
-    subject = oauth.get("subject") if isinstance(oauth, Mapping) else None
-    if isinstance(subject, str) and subject.strip() and subject.strip().upper() != seller_id:
-        raise ExtensionError(
-            errors.INVALID_CONNECTION,
-            "The connection's Seller ID differs from the one its check confirmed; "
-            "import the refresh token again",
-        )
-    return Connection(
+    api_environment = config.get("api_environment", "production")
+    if api_environment not in ("production", "sandbox"):
+        raise ExtensionError(errors.INVALID_CONFIGURATION, "Choose production or sandbox")
+    connection = Connection(
         connection_id=connection_id,
         seller_id=seller_id,
         marketplace=marketplace,
         _access_token=_access_token(access_token),
+        api_environment=api_environment,
     )
+    oauth_config = config.get("oauth")
+    oauth = oauth_config if isinstance(oauth_config, Mapping) else {}
+    raw_subject = oauth.get("subject")
+    subject = raw_subject.strip() if isinstance(raw_subject, str) else ""
+    if not subject:
+        return connection
+
+    sandbox_subject = f"sandbox:{marketplace.code}:{seller_id}"
+    normalized_subject = subject.casefold()
+    if normalized_subject not in {seller_id.casefold(), sandbox_subject.casefold()}:
+        raise ExtensionError(
+            errors.INVALID_CONNECTION,
+            "The settings differ from the verified seller. Use a separate connection.",
+        )
+    # Old production grants did not record an environment in their metadata.
+    verified_environment = (
+        "sandbox" if normalized_subject == sandbox_subject.casefold() else "production"
+    )
+    metadata = oauth.get("safe_metadata")
+    if isinstance(metadata, Mapping) and metadata.get("api_environment") in (
+        "production",
+        "sandbox",
+    ):
+        verified_environment = metadata["api_environment"]
+    if api_environment != verified_environment and not (
+        verify_settings and oauth.get("lifecycle_status") == "post_connect_pending"
+    ):
+        raise ExtensionError(
+            errors.INVALID_CONNECTION,
+            "Save and verify the connection before using its new API environment.",
+        )
+    return replace(connection, _verified_subject=subject)
 
 
 __all__ = [

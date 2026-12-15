@@ -17,11 +17,9 @@ components:
          Provider Portal). If you have no developer profile yet, Amazon asks you to
          register one and reviews it; that review can take days.
       2. **Add new app client.** Choose the API type *SP API*.
-      3. Select the **roles**. Every connection needs one role whatever the
-         workflows do, because connecting checks the Seller ID with Listings
-         Items searchListingsItems: **Product Listing** (Amazon also accepts
-         *Inventory and Order Tracking* for that call). A finance-only setup
-         therefore needs Product Listing as well as Finance and Accounting.
+      3. Select the **roles**. **Product Listing** covers both production
+         connection checks. A finance-only production setup also needs
+         Finance and Accounting for its workflow actions.
          Add the further roles for what your workflows will do; the Operation
          matrix page lists the role each method needs:
          - *Product Listing*: listings, requirements, feeds, delete_listing; also
@@ -95,19 +93,24 @@ components:
 
       Then open the **Connection** page. For every seller account and marketplace,
       add a connection with a name (for example *Amazon UK*), the refresh token, the
-      Seller ID and the marketplace. The API region (NA, EU or FE) is chosen
-      automatically from the marketplace.
+      Seller ID and the marketplace. The API region (NA, EU or FE) follows
+      from the marketplace. Under **API environment**, choose **sandbox** to use
+      Amazon's test endpoints. The default is **production**.
+
+      Sandbox verification checks for a test response from Amazon. For individual
+      actions, the static Sandbox may require sample IDs and matching parameters
+      from [Amazon's API models](https://developer-docs.amazon.com/sp-api/docs/sp-api-sandbox).
+      Use **Edit** to switch a connection to Production and verify access to the
+      real seller account. Keep separate connections to use both environments.
 
       - **Amazon UK**: marketplace United Kingdom, API region EU.
       - **Amazon US**: marketplace United States, API region NA.
 
-      After the checks pass, Flow Steward replaces the name you typed with the
-      name Amazon confirmed: **store name · Amazon marketplace · Seller ID**, for
-      example *Mugs Ltd · Amazon UK · A1SELLER0TEST1*, or *Amazon UK ·
-      A1SELLER0TEST1* when the seller has no store name. This is the name the
-      workflow connection picker shows, so one store in two marketplaces, or two
-      sellers with the same store name, stay distinguishable. A very long store
-      name is shortened; the marketplace and Seller ID are always kept.
+      After verification, the workflow connection picker shows the environment
+      at the start of the name. For example, *Amazon Production UK · Mugs Ltd ·
+      A1SELLER0TEST1* or *Amazon Sandbox UK · A1SELLER0TEST1*. The extension takes
+      the environment from the saved setting and shortens long store names while
+      keeping the marketplace and Seller ID.
 
       Two connections of the same seller in one region (for example UK and
       Germany) may use the same refresh token. Amazon's rate limits are shared by
@@ -118,6 +121,18 @@ components:
       All 23 Amazon marketplaces can be connected. Some methods work only in some
       of them; the Operation matrix lists where each one works, and a method
       called elsewhere answers unsupported_marketplace without contacting Amazon.
+
+  - component_id: connection-permissions
+    anchor_id: connection-permissions
+    type: markdown
+    title: Amazon denied access during verification
+    body: |
+      Amazon returned HTTP 403. First check that **API environment** matches the
+      SP-API application. For production, check in Developer Central that the
+      application has the **Product Listing** role for both verification calls.
+      Confirm that the app was authorized for the intended account and marketplace.
+      After changing the roles, authorize the app again and use **Replace refresh
+      token** on the existing connection.
 
   - component_id: programs
     anchor_id: programs

@@ -2,7 +2,7 @@ manifest_version: 2
 lifecycle: {data_schema_version: 1, data_migrations: []}
 extension_id: flowsteward.amazon-sp-api
 kind: tool_provider
-version: 0.2.14
+version: 0.2.15
 release_stage: active
 billing_mode: free
 display_name: Amazon Selling Partner API
@@ -20,7 +20,7 @@ listing:
   category: ecommerce
   tags: [amazon, sp-api, seller-central, orders, listings, pricing, inventory, fba, fbm, feeds, finances, reports, ecommerce]
   summary: "Automate Amazon orders, listings, pricing, FBA and FBM inventory, inbound shipments, shipping labels, listing feeds and financial reports."
-  setup_summary: "Use Flow Steward 0.9.12 or later and configure a private SP-API application with its LWA credentials. Self-authorize the seller in Seller Central, import its refresh token, and select the seller ID and marketplace; grant Product Listing for connection verification and add the roles needed by the operations you use."
+  setup_summary: "Use Flow Steward 0.9.24 or later and configure a private SP-API application with its LWA credentials. Self-authorize the seller in Seller Central, import its refresh token, and select the seller ID and marketplace; grant Product Listing for connection verification and add the roles needed by the operations you use."
 features: [tool, action]
 required_scopes: [extension:invoke, artifact:read, artifact:write]
 account_scope:
@@ -32,6 +32,9 @@ egress:
     - sellingpartnerapi-na.amazon.com
     - sellingpartnerapi-eu.amazon.com
     - sellingpartnerapi-fe.amazon.com
+    - sandbox.sellingpartnerapi-na.amazon.com
+    - sandbox.sellingpartnerapi-eu.amazon.com
+    - sandbox.sellingpartnerapi-fe.amazon.com
     - "*.amazonaws.com"
 external_effects:
   - {operation_id: confirm_shipment, effect_kind: amazon_shipment_confirmation, channel: amazon_sp_api, idempotency: required, test_mode_behavior: suppress}
@@ -70,7 +73,7 @@ external_effects:
   - {operation_id: cancel_report, effect_kind: amazon_report_cancellation, channel: amazon_sp_api, idempotency: required, test_mode_behavior: suppress}
 runtime:
   contract_version: extension_host_v2
-  compatibility: {platform_min: 1.6.0}
+  compatibility: {platform_min: 1.10.0}
   extension_contract_v2:
     oauth_providers:
       - provider_id: amazon_lwa
@@ -79,6 +82,7 @@ runtime:
         setup_page_id: setup-guide
         help_page_id: setup-guide
         error_help_anchors:
+          access_denied: connection-permissions
           invalid_client: app-credentials
           authorization_required: refresh-token
         # A private SP-API application is authorized by the seller in Seller

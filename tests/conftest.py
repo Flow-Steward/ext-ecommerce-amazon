@@ -160,10 +160,14 @@ def connection_target(
     marketplace: str = "UK",
     access_token: str = ACCESS_TOKEN,
     subject: str | None = None,
+    api_environment: str | None = None,
+    oauth_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     config: dict[str, Any] = {"seller_id": seller_id, "marketplace": marketplace}
+    if api_environment is not None:
+        config["api_environment"] = api_environment
     if subject is not None:
-        config["oauth"] = {"subject": subject}
+        config["oauth"] = {**(oauth_metadata or {}), "subject": subject}
     return {
         "connection_id": connection_id,
         "connection": {

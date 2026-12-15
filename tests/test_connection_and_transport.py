@@ -103,6 +103,138 @@ def _verify(amazon, **target) -> dict:
     return response["result"]
 
 
+@pytest.mark.parametrize("marketplace,region", [("US", "na"), ("UK", "eu"), ("JP", "fe")])
+def test_workflow_routes_amazon_requests_to_the_selected_environment(
+    amazon, run, marketplace, region
+):
+    path = f"/listings/2021-08-01/items/{SELLER_ID}/SKU-1"
+    for environment in (None, "sandbox", "production"):
+        amazon.reply("GET", path, {"sku": "SKU-1"})
+        target = connection_target(marketplace=marketplace, api_environment=environment)
+        assert run("get_listing", {"sku": "SKU-1"}, target=target)["ok"] is True
+
+    assert [request.host for request in amazon.requests] == [
+        f"sellingpartnerapi-{region}.amazon.com",
+        f"sandbox.sellingpartnerapi-{region}.amazon.com",
+        f"sellingpartnerapi-{region}.amazon.com",
+    ]
+
+
+def test_workflow_sends_sandbox_writes_only_in_a_regular_run(amazon, run):
+    target = connection_target(api_environment="sandbox")
+    inputs = {"sku": "SKU-1"}
+    assert run("delete_listing", inputs, target=target, test_mode=True)["ok"] is True
+    assert amazon.requests == []
+
+    amazon.reply(
+        "DELETE",
+        f"/listings/2021-08-01/items/{SELLER_ID}/SKU-1",
+        {"sku": "SKU-1", "status": "ACCEPTED", "submissionId": "sub-1"},
+    )
+    assert run("delete_listing", inputs, target=target)["ok"] is True
+    assert [request.host for request in amazon.requests] == [
+        "sandbox.sellingpartnerapi-eu.amazon.com"
+    ]
+
+
+def test_sandbox_checks_accept_the_mock_response_without_confirming_the_seller(amazon, run):
+    sandbox_response = _participations(US_MARKETPLACE_ID, storeName="Amazon's sample store")
+    path = "/sellers/v1/marketplaceParticipations"
+    amazon.reply("GET", path, sandbox_response)
+    amazon.reply("GET", path, sandbox_response)
+
+    verified = _verify(amazon, api_environment="sandbox")
+    assert verified["health"] == "ok"
+    assert verified["subject"] == f"sandbox:UK:{SELLER_ID}"
+    assert verified["verified_display_name"] == f"Amazon Sandbox UK · {SELLER_ID}"
+    assert verified["safe_metadata"]["api_environment"] == "sandbox"
+
+    target = connection_target(api_environment="sandbox", subject=verified["subject"])
+    result = run("test_connection", target=target)["result"]
+    assert result["ok"] is True
+    assert result["seller_id_confirmed"] is False
+    assert result["store_name"] is None
+    assert [check["check"] for check in result["checks"]] == ["sandbox_api"]
+    assert [(request.host, request.path) for request in amazon.requests] == [
+        ("sandbox.sellingpartnerapi-eu.amazon.com", path),
+        ("sandbox.sellingpartnerapi-eu.amazon.com", path),
+    ]
+
+
+def test_sandbox_verification_preserves_an_access_denial_without_falling_back(amazon):
+    amazon.reply("GET", "/sellers/v1/marketplaceParticipations", {}, status=403)
+    verified = _verify(amazon, api_environment="sandbox")
+
+    assert verified["health"] == "needs_attention"
+    assert verified["error_code"] == "access_denied"
+    assert [request.host for request in amazon.requests] == [
+        "sandbox.sellingpartnerapi-eu.amazon.com"
+    ]
+
+
+@pytest.mark.parametrize(
+    "environment,subject,error_code",
+    [
+        ("staging", None, "invalid_configuration"),
+        ("production", f"sandbox:UK:{SELLER_ID}", "invalid_connection"),
+        ("sandbox", SELLER_ID, "invalid_connection"),
+    ],
+)
+def test_environment_and_verified_subject_are_checked_before_requests(
+    amazon, run, environment, subject, error_code
+):
+    target = connection_target(api_environment=environment, subject=subject)
+    outcome = run("get_listing", {"sku": "SKU-1"}, target=target)
+
+    assert outcome["error_code"] == error_code
+    assert amazon.requests == []
+
+
+@pytest.mark.parametrize(
+    "subject,environment",
+    [(SELLER_ID, "sandbox"), (f"sandbox:UK:{SELLER_ID}", "production")],
+)
+def test_edit_reverifies_the_new_environment_before_workflows_can_use_it(
+    amazon, run, subject, environment
+):
+    target = connection_target(
+        subject=subject,
+        api_environment=environment,
+        oauth_metadata={"lifecycle_status": "post_connect_pending"},
+    )
+    assert run("get_listing", {"sku": "SKU-1"}, target=target)["error_code"] == "invalid_connection"
+    assert not amazon.requests
+
+    amazon.reply("GET", "/sellers/v1/marketplaceParticipations", PARTICIPATIONS)
+    if environment == "production":
+        amazon.reply("GET", f"/listings/2021-08-01/items/{SELLER_ID}", {"items": []})
+    verified = _verify(
+        amazon,
+        subject=subject,
+        api_environment=environment,
+        oauth_metadata={"lifecycle_status": "post_connect_pending"},
+    )
+
+    assert verified["health"] == "ok"
+    assert verified["subject"] == subject
+    assert verified["safe_metadata"]["api_environment"] == environment
+    assert verified["verified_display_name"].startswith(f"Amazon {environment.capitalize()} UK")
+    verified_target = connection_target(
+        subject=subject,
+        api_environment=environment,
+        oauth_metadata={
+            "lifecycle_status": "connected",
+            "safe_metadata": verified["safe_metadata"],
+        },
+    )
+    amazon.reply("GET", f"/listings/2021-08-01/items/{SELLER_ID}/SKU-1", {"sku": "SKU-1"})
+    assert run("get_listing", {"sku": "SKU-1"}, target=verified_target)["ok"] is True
+    prefix = "sandbox." if environment == "sandbox" else ""
+    assert all(
+        request.host == f"{prefix}sellingpartnerapi-eu.amazon.com" for request in amazon.requests
+    )
+
+
 def test_verify_connection_returns_the_confirmed_seller_as_subject(amazon):
     amazon.reply("GET", "/sellers/v1/marketplaceParticipations", PARTICIPATIONS)
     amazon.reply("GET", f"/listings/2021-08-01/items/{SELLER_ID}", {"items": []})
@@ -110,8 +242,8 @@ def test_verify_connection_returns_the_confirmed_seller_as_subject(amazon):
         "subject": SELLER_ID,
         "health": "ok",
         "error_code": None,
-        "safe_metadata": {"marketplace": "UK", "region": "EU"},
-        "verified_display_name": f"Test Store · Amazon UK · {SELLER_ID}",
+        "safe_metadata": {"marketplace": "UK", "region": "EU", "api_environment": "production"},
+        "verified_display_name": f"Amazon Production UK · Test Store · {SELLER_ID}",
     }
 
 
@@ -142,8 +274,8 @@ def _verified_name(amazon, *, seller_id=SELLER_ID, marketplace="UK", **entry) ->
 def test_verified_names_tell_one_store_in_two_marketplaces_apart():
     uk = _verified_name(FakeAmazon(), marketplace="UK")
     us = _verified_name(FakeAmazon(), marketplace="US")
-    assert uk == f"Test Store · Amazon UK · {SELLER_ID}"
-    assert us == f"Test Store · Amazon US · {SELLER_ID}"
+    assert uk == f"Amazon Production UK · Test Store · {SELLER_ID}"
+    assert us == f"Amazon Production US · Test Store · {SELLER_ID}"
     assert uk != us
 
 
@@ -156,7 +288,7 @@ def test_verified_names_tell_two_sellers_with_one_store_name_apart():
 
 
 def test_verified_name_without_a_store_name_still_names_marketplace_and_seller(amazon):
-    assert _verified_name(amazon, storeName="  ") == f"Amazon UK · {SELLER_ID}"
+    assert _verified_name(amazon, storeName="  ") == f"Amazon Production UK · {SELLER_ID}"
 
 
 def test_verified_name_without_a_store_name_field(amazon):
@@ -164,14 +296,16 @@ def test_verified_name_without_a_store_name_field(amazon):
     del participations["payload"][0]["storeName"]
     amazon.reply("GET", "/sellers/v1/marketplaceParticipations", participations)
     amazon.reply("GET", f"/listings/2021-08-01/items/{SELLER_ID}", {"items": []})
-    assert _verify(amazon)["verified_display_name"] == f"Amazon UK · {SELLER_ID}"
+    assert _verify(amazon)["verified_display_name"] == f"Amazon Production UK · {SELLER_ID}"
 
 
-def test_a_long_unicode_store_name_is_cut_and_the_identity_suffix_kept(amazon):
+def test_a_long_unicode_store_name_keeps_environment_and_seller_id_visible(amazon):
     name = _verified_name(amazon, storeName="店" * 300)
-    suffix = f" · Amazon UK · {SELLER_ID}"
+    prefix = "Amazon Production UK · "
+    suffix = f" · {SELLER_ID}"
+    assert name.startswith(prefix)
     assert name.endswith(suffix)
-    store = name.removesuffix(suffix)
+    store = name.removeprefix(prefix).removesuffix(suffix)
     assert store
     assert set(store) == {"店"}
     assert len(name.encode("utf-8")) <= 512
@@ -181,7 +315,8 @@ def test_a_long_unicode_store_name_is_cut_and_the_identity_suffix_kept(amazon):
 
 def test_a_store_name_with_combining_and_emoji_characters_stays_valid_utf8(amazon):
     name = _verified_name(amazon, storeName="Café 🛍️ " * 80)
-    assert name.endswith(f" · Amazon UK · {SELLER_ID}")
+    assert name.startswith("Amazon Production UK · ")
+    assert name.endswith(f" · {SELLER_ID}")
     assert len(name.encode("utf-8")) <= 512
     name.encode("utf-8").decode("utf-8")
 
@@ -194,6 +329,29 @@ def test_verify_connection_flags_a_marketplace_the_seller_does_not_sell_in(amazo
     assert result["error_code"] == "internal_failure"
     assert result["subject"] == ""
     assert result["safe_metadata"]["problem"] == "marketplace_not_confirmed"
+
+
+@pytest.mark.parametrize("denied_check", ["marketplace", "seller_id"])
+def test_verify_connection_reports_amazon_access_denial(amazon, denied_check):
+    participation_path = "/sellers/v1/marketplaceParticipations"
+    if denied_check == "marketplace":
+        amazon.reply("GET", participation_path, {"errors": [{"code": "Unauthorized"}]}, status=403)
+        amazon.reply("GET", f"/listings/2021-08-01/items/{SELLER_ID}", {"items": []})
+    else:
+        amazon.reply("GET", participation_path, PARTICIPATIONS)
+        amazon.reply(
+            "GET",
+            f"/listings/2021-08-01/items/{SELLER_ID}",
+            {"errors": [{"code": "Unauthorized"}]},
+            status=403,
+        )
+
+    result = _verify(amazon)
+
+    assert result["health"] == "needs_attention"
+    assert result["error_code"] == "access_denied"
+    assert result["subject"] == ""
+    assert len(amazon.requests) == (1 if denied_check == "marketplace" else 2)
 
 
 def test_verify_connection_maps_a_dead_token_to_authorization_required(amazon):

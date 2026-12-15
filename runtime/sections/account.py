@@ -1,12 +1,15 @@
 """Connection checks: the workflow-visible test and the platform's post-connect check.
 
-Both make the same two reads:
+Both make two reads in Production:
 
 1. Sellers ``getMarketplaceParticipations`` — does the token work, and does the
    seller sell in the connection's marketplace?
 2. Listings Items ``searchListingsItems`` for the connection's Seller ID with a
    page size of one — does the Seller ID belong to this token? The Seller ID is
    typed by a person, so it counts as confirmed only after Amazon answers this.
+
+The Sandbox uses marketplace participations as a read-only connectivity probe.
+Amazon returns a static sample, which can name a different marketplace.
 
 A 403 is reported with the list of things to check, never as "role X is
 missing": Amazon's answer does not say which of them is the cause.
@@ -17,6 +20,7 @@ from __future__ import annotations
 from typing import Any
 
 from .. import errors
+from ..connection import Connection
 from ..errors import ExtensionError
 from ..registry import (
     ARRAY_OF_OBJECTS,
@@ -44,15 +48,26 @@ def _check(
 
 
 def _participation(context: Context) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    check_name = "sandbox_api" if context.connection.is_sandbox else "marketplace_participation"
     try:
         response = context.transport.call(
             "GET", PARTICIPATIONS_PATH, mutating=False, purpose="Amazon marketplace participations"
         )
     except ExtensionError as exc:
+        return _check(check_name, "failed", error_code=exc.code, message=exc.message), None
+    payload = dig(response.body, "payload")
+    if context.connection.is_sandbox:
+        if isinstance(payload, list):
+            return _check(
+                check_name, "passed", message="Amazon Sandbox returned a test response."
+            ), None
         return _check(
-            "marketplace_participation", "failed", error_code=exc.code, message=exc.message
+            check_name,
+            "failed",
+            error_code=errors.INVALID_JSON_RESPONSE,
+            message="Amazon Sandbox did not return a marketplace participation response.",
         ), None
-    for entry in as_list(dig(response.body, "payload")):
+    for entry in as_list(payload):
         if dig(entry, "marketplace", "id") == context.connection.marketplace_id:
             participating = dig(entry, "participation", "isParticipating") is True
             status = "passed" if participating else "failed"
@@ -101,18 +116,23 @@ def _test_connection(context: Context) -> dict[str, Any]:
         errors.REAUTHORIZATION_REQUIRED,
     }:
         raise ExtensionError(participation_check["error_code"], participation_check["message"])
-    seller_check = _seller_check(context)
+    checks = [participation_check]
+    seller_confirmed = False
+    if not context.connection.is_sandbox:
+        seller_check = _seller_check(context)
+        checks.append(seller_check)
+        seller_confirmed = seller_check["status"] == "passed"
     marketplace = context.connection.marketplace
     return {
-        "ok": participation_check["status"] == "passed" and seller_check["status"] == "passed",
+        "ok": all(check["status"] == "passed" for check in checks),
         "seller_id": context.connection.seller_id,
-        "seller_id_confirmed": seller_check["status"] == "passed",
+        "seller_id_confirmed": seller_confirmed,
         "marketplace": marketplace.code,
         "marketplace_id": marketplace.marketplace_id,
         "region": marketplace.region,
         "store_name": dig(entry, "storeName"),
         "default_currency_code": dig(entry, "marketplace", "defaultCurrencyCode"),
-        "checks": [participation_check, seller_check],
+        "checks": checks,
     }
 
 
@@ -137,25 +157,18 @@ def _post_connect(
 LABEL_SEPARATOR = " · "
 
 
-def _display_name(store_name: Any, *, marketplace: str, seller_id: str) -> str:
-    """The connection's verified name: store name, marketplace and Seller ID.
-
-    Core shows this name instead of the one typed at connect time, and the workflow
-    picker shows nothing else, so the name alone must tell connections apart: one
-    store sold in UK and US, two sellers with the same store name, a seller without
-    a store name. The marketplace and Seller ID come last and are never cut; only
-    the store name is shortened, on a character boundary, to stay within Core's
-    512-byte limit.
-    """
-    suffix = f"Amazon {marketplace}{LABEL_SEPARATOR}{seller_id}"
+def _display_name(connection: Connection, store_name: Any = None) -> str:
+    """Keep the environment visible at the start of the workflow picker label."""
+    prefix = f"Amazon {connection.api_environment.capitalize()} {connection.marketplace.code}"
+    seller_id = connection.seller_id
+    fixed_name = LABEL_SEPARATOR.join((prefix, seller_id))
     store = store_name.strip() if isinstance(store_name, str) else ""
     if not store:
-        return suffix
-    room = MAX_DISPLAY_NAME_BYTES - len((LABEL_SEPARATOR + suffix).encode("utf-8"))
+        return fixed_name
+    # Keep the environment and seller ID intact within Core's UTF-8 byte limit.
+    room = MAX_DISPLAY_NAME_BYTES - len((fixed_name + LABEL_SEPARATOR).encode("utf-8"))
     store = store.encode("utf-8")[: max(room, 0)].decode("utf-8", "ignore").strip()
-    if not store:
-        return suffix
-    return f"{store}{LABEL_SEPARATOR}{suffix}"
+    return LABEL_SEPARATOR.join((prefix, store, seller_id)) if store else fixed_name
 
 
 def _verify_connection(context: Context) -> dict[str, Any]:
@@ -175,9 +188,33 @@ def _verify_connection(context: Context) -> dict[str, Any]:
         errors.RATE_LIMITED,
     }:
         return _post_connect(health="needs_attention", error_code="provider_unavailable")
+    if code == errors.ACCESS_DENIED:
+        return _post_connect(health="needs_attention", error_code=errors.ACCESS_DENIED)
+    connection = context.connection
+    marketplace = connection.marketplace
+    metadata = {
+        "marketplace": marketplace.code,
+        "region": marketplace.region,
+        "api_environment": connection.api_environment,
+    }
+    if connection.is_sandbox:
+        if participation_check["status"] != "passed":
+            return _post_connect(
+                health="needs_attention",
+                error_code="malformed_response"
+                if code == errors.INVALID_JSON_RESPONSE
+                else "internal_failure",
+            )
+        return _post_connect(
+            subject=connection.subject,
+            health="ok",
+            error_code=None,
+            safe_metadata=metadata,
+            verified_display_name=_display_name(connection),
+        )
     seller_check = _seller_check(context)
-    marketplace = context.connection.marketplace
-    metadata = {"marketplace": marketplace.code, "region": marketplace.region}
+    if seller_check["error_code"] == errors.ACCESS_DENIED:
+        return _post_connect(health="needs_attention", error_code=errors.ACCESS_DENIED)
     if participation_check["status"] != "passed":
         metadata["problem"] = "marketplace_not_confirmed"
     elif seller_check["status"] != "passed":
@@ -186,17 +223,12 @@ def _verify_connection(context: Context) -> dict[str, Any]:
         return _post_connect(
             health="needs_attention", error_code="internal_failure", safe_metadata=metadata
         )
-    display_name = _display_name(
-        dig(entry, "storeName"),
-        marketplace=marketplace.code,
-        seller_id=context.connection.seller_id,
-    )
     return _post_connect(
-        subject=context.connection.seller_id,
+        subject=connection.subject,
         health="ok",
         error_code=None,
         safe_metadata=metadata,
-        verified_display_name=display_name,
+        verified_display_name=_display_name(connection, dig(entry, "storeName")),
     )
 
 
@@ -214,8 +246,8 @@ OPERATIONS: tuple[Operation, ...] = (
         operation_id="test_connection",
         display_name="Test the connection",
         description=(
-            "Checks that the token works, that the seller sells in the connection's marketplace, "
-            "and that Amazon accepts the connection's Seller ID. Reports each check separately."
+            "Checks the seller and marketplace in production. In Sandbox, checks that Amazon "
+            "returns a test response."
         ),
         section="account",
         properties={"connection_ref": CONNECTION_REF},
@@ -239,7 +271,10 @@ OPERATIONS: tuple[Operation, ...] = (
     Operation(
         operation_id="verify_connection",
         display_name="Verify the connection",
-        description="Runs after a refresh token is imported and confirms the seller and marketplace.",
+        description=(
+            "Verifies the production seller and marketplace or checks the Sandbox endpoint "
+            "after a refresh token is imported."
+        ),
         section="account",
         properties={},
         required=(),

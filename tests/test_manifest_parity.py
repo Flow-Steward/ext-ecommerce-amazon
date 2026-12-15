@@ -70,6 +70,9 @@ def test_connection_type_lists_exactly_the_supported_marketplaces():
     marketplace = connection_type["config_schema"]["properties"]["marketplace"]
     assert marketplace["enum"] == list(MARKETPLACE_CODES)
     assert connection_type["auth"]["provider_id"] == "amazon_lwa"
+    schema = connection_type["config_schema"]
+    assert schema["properties"]["api_environment"]["enum"] == ["production", "sandbox"]
+    assert "api_environment" not in schema["required"]
 
 
 def test_egress_covers_every_host_the_extension_calls():
@@ -79,6 +82,9 @@ def test_egress_covers_every_host_the_extension_calls():
         "sellingpartnerapi-na.amazon.com",
         "sellingpartnerapi-eu.amazon.com",
         "sellingpartnerapi-fe.amazon.com",
+        "sandbox.sellingpartnerapi-na.amazon.com",
+        "sandbox.sellingpartnerapi-eu.amazon.com",
+        "sandbox.sellingpartnerapi-fe.amazon.com",
         "*.amazonaws.com",
     } <= hosts
 

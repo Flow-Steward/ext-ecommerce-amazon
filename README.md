@@ -8,25 +8,28 @@ Catalog and inventory steps can create, update or delete listings, change offer 
 
 Use listing feeds for batch submissions, inspect their processing status and download results. Finance steps retrieve transactions, order-related financial records and legacy financial event groups; report steps request, inspect and download Amazon reports, including eligible settlement reports. These building blocks suit stock updates, shipment processing and accounting exports. Each connection selects one seller and marketplace. Lists return a page, and asynchronous submissions need later status checks; roles and marketplace availability determine which operations can run.
 
-Use Flow Steward 0.9.12 or later and configure a private SP-API application with its LWA credentials. Self-authorize the seller in Seller Central, import its refresh token, and select the seller ID and marketplace; grant Product Listing for connection verification and add the roles needed by the operations you use.
+Use Flow Steward 0.9.24 or later and configure a private SP-API application with its LWA credentials. Self-authorize the seller in Seller Central, import its refresh token, and select the seller ID and marketplace; grant Product Listing for connection verification and add the roles needed by the operations you use.
 
 - **Connections.** One connection is one seller account in one marketplace
   (for example *Amazon UK* and *Amazon US*). The API region follows from the
   marketplace. A private SP-API application is used: the seller self-authorizes it
   in Seller Central and the refresh token is imported into Flow Steward, which keeps
   it and renews access tokens. The extension only receives access tokens.
-  Requires Flow Steward 0.9.12 or later (technically: host contract 1.6.0,
-  `runtime.compatibility.platform_min`, which Flow Steward 0.9.12 ships), for the
-  `refresh_token_import` OAuth flow (ADR 0058).
-- **Verified connection name.** After connecting, Flow Steward shows the name the
-  extension confirmed with Amazon, *store name · Amazon marketplace · Seller ID*
-  (*Amazon marketplace · Seller ID* without a store name), instead of the typed
-  one. It is what the workflow connection picker shows, so the marketplace and
-  Seller ID are always part of it; only a long store name is shortened.
-- **Roles.** Every connection needs *Product Listing* (Amazon also accepts
-  *Inventory and Order Tracking*), even for finance-only use: connecting checks the
-  Seller ID with Listings Items `searchListingsItems`. Other roles follow from the
-  methods used (Operation matrix).
+  Requires Flow Steward 0.9.24 or later (technically: host contract 1.10.0,
+  `runtime.compatibility.platform_min`, which Flow Steward 0.9.24 ships), for the
+  `refresh_token_import` OAuth flow (ADR 0058) and the `access_denied` connection
+  help.
+- **Connection name in workflows.** After verification, Flow Steward shows the
+  API environment first, for example *Amazon Production UK · Store · Seller ID*
+  or *Amazon Sandbox UK · Seller ID*. The extension builds the label from the
+  saved environment and marketplace. It shortens long store names as needed.
+- **Sandbox.** Choose `sandbox` under **API environment** to use Amazon's test
+  servers for the selected marketplace. The connection check expects a test
+  response. Static Sandbox workflows may need sample inputs from
+  [Amazon's API models](https://developer-docs.amazon.com/sp-api/docs/sp-api-sandbox).
+  Select a separate `production` connection when switching to real seller data.
+- **Roles.** *Product Listing* covers both production connection checks. Other
+  roles follow from the methods used (Operation matrix).
 - **Two API versions.** Orders (`2026-01-01` / `v0`) and Finances (`2024-06-19` /
   `v0`) take an explicit `api_version`; current is the default.
 - **No hidden behaviour.** Each method performs one explicit action (most are one
@@ -79,14 +82,14 @@ the verified Flow Steward extension SDK wheel before the development requirement
 After the release changes are merged, create a new tag matching `extension.yaml`:
 
 ```sh
-git tag v0.2.14
-git push origin v0.2.14
+git tag v0.2.15
+git push origin v0.2.15
 ```
 
 To run the same release pipeline manually for that immutable tag:
 
 ```sh
-gh workflow run release.yml --ref main -f tag=v0.2.14
+gh workflow run release.yml --ref main -f tag=v0.2.15
 ```
 
 The release caller builds, tests and packages the tagged source through the shared

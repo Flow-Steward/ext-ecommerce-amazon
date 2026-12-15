@@ -185,9 +185,9 @@ def exercise(base_url: str, mock_log_url: str, prepared: dict[str, Any]) -> dict
         failures.append("the three good imports did not each create their own connected connection")
     names = {str(row.get("display_name")) for row in rows if row.get("connection_id") in ids}
     expected = {
-        f"{STORE_NAME} · Amazon UK · {SELLER_A}",
-        f"{STORE_NAME} · Amazon US · {SELLER_A}",
-        f"{STORE_NAME} · Amazon DE · {SELLER_B}",
+        f"Amazon Production UK · {STORE_NAME} · {SELLER_A}",
+        f"Amazon Production US · {STORE_NAME} · {SELLER_A}",
+        f"Amazon Production DE · {STORE_NAME} · {SELLER_B}",
     }
     if names != expected:
         failures.append(f"verified names differ: {sorted(names)}")

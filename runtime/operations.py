@@ -83,7 +83,9 @@ def run_operation(
             return _ok(_suppressed_result())
         effect_id = validation.external_effect_id(payload, action=row.display_name.lower())
     connection = connection_from_payload(
-        payload, connection_ref=_connection_ref(payload, row, operation_input)
+        payload,
+        connection_ref=_connection_ref(payload, row, operation_input),
+        verify_settings=row.operation_id == "verify_connection",
     )
     context = Context(
         operation=row,

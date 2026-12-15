@@ -72,7 +72,7 @@ loopback ports, a published mock port, or a non-internal default network.
 |---|---|---|
 | Separate TEST LWA configuration, masking, required/invalid | Setup Guide form | creates "TEST MOCK LWA app" |
 | Seller A UK + US (same Seller ID), seller B DE, 3 connection IDs | Connection page import ×3 | 3 imports, distinct IDs, all `connected` |
-| Same store name stays distinguishable | verified names in list and picker | names = `TEST MOCK Store · Amazon UK/US/DE · <Seller ID>` |
+| Same store name stays distinguishable | verified names in list and picker | names = `Amazon Production UK/US/DE · TEST MOCK Store · <Seller ID>` |
 | All 23 marketplaces incl. Germany/Poland/Canada | marketplace select | — |
 | Seller ID / marketplace / refresh token labels and help | Connection form | — |
 | Wrong seller / wrong marketplace / refused token not healthy | Connection page | 3 refusals, none `connected` |

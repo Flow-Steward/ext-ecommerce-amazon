@@ -18,7 +18,7 @@ connection_types:
         seller_id:
           type: string
           title: Seller ID
-          description: The merchant token from Seller Central (Settings > Account Info > Merchant Token). Checked against Amazon when the connection is created.
+          description: The merchant token from Seller Central (Settings > Account Info > Merchant Token). Production verification checks it with Amazon. Sandbox calls may require the sample Seller ID from the API model.
           minLength: 8
           maxLength: 20
         marketplace:
@@ -26,6 +26,12 @@ connection_types:
           title: Marketplace
           description: "The Amazon store this connection sells in. The API region follows from it. CA = Canada; US = United States; MX = Mexico; BR = Brazil; IE = Ireland; ES = Spain; UK = United Kingdom; FR = France; BE = Belgium; NL = Netherlands; DE = Germany; IT = Italy; SE = Sweden; ZA = South Africa; PL = Poland; EG = Egypt; TR = Turkey; SA = Saudi Arabia; AE = United Arab Emirates; IN = India; SG = Singapore; AU = Australia; JP = Japan."
           enum: [CA, US, MX, BR, IE, ES, UK, FR, BE, NL, DE, IT, SE, ZA, PL, EG, TR, SA, AE, IN, SG, AU, JP]
+        api_environment:
+          type: string
+          title: API environment
+          description: Choose sandbox to use Amazon's test API. The default is production.
+          enum: [production, sandbox]
+          default: production
     secret_schema:
       type: object
       additionalProperties: false
