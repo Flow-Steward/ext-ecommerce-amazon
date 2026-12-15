@@ -26,6 +26,7 @@ components:
            needed for the India inbound steps.
          - *Pricing*: prices and offers.
          - *Inventory and Order Tracking*: orders, FBM inventory, confirm_shipment.
+         - *Buyer Communication*: asking the buyer a question about an order.
          - *Amazon Fulfillment*: FBA inventory and every fba_* inbound method.
          - *Finance and Accounting*: finances and settlement reports.
          - *Direct-to-Consumer Shipping* (restricted, approved by Amazon

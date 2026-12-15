@@ -80,6 +80,22 @@ Test runs suppress feed uploads and report requests because both create resource
 in Amazon. Use the dedicated **Get buyer and shipping address** action to read
 buyer or recipient data with the corresponding Amazon role.
 
+## Ask the buyer about an order before shipping
+
+The application needs the **Buyer Communication** role, and the connection a
+refresh token created after that role was added.
+
+1. Run **Check if I can message the buyer** (`get_order_message_options`) with
+   the Amazon order ID. Continue only if `result.can_ask_about_order` is true.
+2. Write the question in the language of `result.buyer_locale`. Add an Approval
+   step if a person should read it before it reaches the buyer.
+3. Run **Ask the buyer about an order** (`ask_buyer_about_order`) with plain text
+   up to 2000 characters. Ask only what you need to complete this order.
+
+Amazon has no API for reading the buyer's answer; it arrives in Seller Central
+and in the seller's mailbox. After `outcome_unknown`, look in Seller Central
+before sending again.
+
 ## Estimate Amazon's fees before setting a price
 
 Use **Estimate fees for my SKU** (`estimate_fees_for_sku`) with **SKU**

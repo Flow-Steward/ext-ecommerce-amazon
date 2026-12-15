@@ -48,6 +48,14 @@ components:
     - **Cancel a shipping label** (`cancel_shipping_shipment`): Shipping v2 cancelShipment. Roles: Direct-to-Consumer Shipping (restricted). Marketplaces: US, UK, IT, FR, ES. Scope: the seller''s labels in this country''s Amazon Shipping business. Changes Amazon (amazon_shipping_label_cancellation). Personal data: no. File: no.
 
     '
+- component_id: matrix_messages
+  type: markdown
+  title: Messages to buyers
+  body: '- **Check if I can message the buyer** (`get_order_message_options`): Messaging v1 getMessagingActionsForOrder; Messaging v1 GetAttributes. Roles: Buyer Communication. Marketplaces: all 23. Scope: this connection''s marketplace. Read only. Personal data: no. File: no.
+
+    - **Ask the buyer about an order** (`ask_buyer_about_order`): Messaging v1 createConfirmOrderDetails. Roles: Buyer Communication. Marketplaces: all 23. Scope: this connection''s marketplace. Changes Amazon (amazon_order_question). Personal data: no. File: no.
+
+    '
 - component_id: matrix_catalog_items
   type: markdown
   title: Catalog

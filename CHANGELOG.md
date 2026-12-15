@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.17
+
+### Added
+
+- **Ask the buyer about an order**: sends the buyer one plain-text question that
+  must be answered before the order ships. HTML and e-mail addresses, which
+  Amazon forbids, are refused before anything is sent, and a test run sends
+  nothing.
+- **Check if I can message the buyer**: whether Amazon allows that question for
+  the order now, the other message types it allows, and the buyer's language.
+
+Both need the *Buyer Communication* role on the SP-API application, and a new
+refresh token after the role is added. Other methods need no change. Amazon has
+no API for reading the buyer's answer.
+
 ## 0.2.16
 
 ### Added

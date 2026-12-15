@@ -13,6 +13,7 @@ FIELD_EXAMPLES: dict[str, Any] = {
     "order_id": "123-1234567-1234567",
     "amazon_order_id": "123-1234567-1234567",
     "amazon_order_ids": ["123-1234567-1234567"],
+    "message": "Which colour would you like: blue or red?",
     "sku": "MUG-BLUE-01",
     "seller_sku": "MUG-BLUE-01",
     "seller_skus": ["MUG-BLUE-01"],

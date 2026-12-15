@@ -64,6 +64,20 @@ components:
       business (x-amzn-shipping-business-id) always comes from the
       connection's marketplace.
 
+  - component_id: buyer_messages
+    type: markdown
+    title: Asking the buyer about an order
+    body: |
+      **Ask the buyer about an order** sends one plain-text question that you
+      need answered before you ship. It needs the *Buyer Communication* role and
+      a refresh token created after that role was added. Run **Check if I can
+      message the buyer** first: Amazon decides per order whether a question is
+      allowed, and returns the language the buyer reads.
+
+      Amazon has no API for reading the buyer's answer. It arrives in Seller
+      Central and in the seller's mailbox. After `outcome_unknown`, look in
+      Seller Central before sending again, or the buyer may get it twice.
+
   - component_id: fba_inbound
     type: markdown
     title: FBA inbound — sending inventory to Amazon

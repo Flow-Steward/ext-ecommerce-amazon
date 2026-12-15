@@ -48,6 +48,7 @@ yet. Sandbox and fixtures are not evidence of live behaviour.
 | Fees | Whether `TotalFeesEstimate` includes tax on the fees, and whether the price sent should include VAT (Amazon's pages do not say). |
 | Fees | Whether the static Sandbox answers only its sample request (US marketplace, USD 10 price and shipping, fixed identifier). |
 | Inventory | Whether `fulfillment_availability` needs `marketplace_id` in a merge patch. |
+| Messages | Whether Amazon answers an order that allows no message with an empty list or an error, and how long after shipment `confirmOrderDetails` stays available. |
 | Orders | That Orders 2026-01-01 returns `fulfillment` and `proceeds` (order and item level) only when `includedData` names FULFILLMENT and PROCEEDS, as the model's optional sections suggest; the extension always asks for both. |
 | Documents | That every presigned feed, report and schema URL Amazon returns is on an Amazon S3 host (`*.s3*.amazonaws.com`); any other `amazonaws.com` host is refused. |
 | Requirements | That product type schema links are signed S3 URLs (inferred from "valid for seven days"), and how many product types exceed the 2.5 MB inline schema cap without `parentage_level`. |

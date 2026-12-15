@@ -144,6 +144,9 @@ def _widget(spec: Mapping[str, Any]) -> str:
     return "text"
 
 
+#: Text a person writes as prose, so the form shows more than one line.
+MULTILINE_FIELDS = frozenset({"message"})
+
 #: A placeholder is a hint, not documentation: long JSON examples stay in the schema.
 MAX_PLACEHOLDER = 160
 
@@ -201,7 +204,7 @@ def step_ui_manifest() -> dict[str, Any]:
             field: dict[str, Any] = {
                 "name": name,
                 "label": str(spec.get("title") or name.replace("_", " ").capitalize()),
-                "widget_type": _widget(spec),
+                "widget_type": "textarea" if name in MULTILINE_FIELDS else _widget(spec),
                 "required": name in row.required,
             }
             help_text = _help(spec)
@@ -410,6 +413,7 @@ SECTION_TITLES = {
     "account": "Account and connection",
     "orders": "Orders",
     "shipping": "FBM shipping",
+    "messages": "Messages to buyers",
     "catalog_items": "Catalog",
     "listings": "Listings",
     "requirements": "Listing requirements",

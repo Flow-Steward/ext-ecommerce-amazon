@@ -434,6 +434,30 @@ forms:
     widget_type: text
     required: true
     help_text: shipment_id from the purchase.
+- operation_id: get_order_message_options
+  title: Check if I can message the buyer
+  fields:
+  - name: order_id
+    label: Amazon order ID
+    widget_type: text
+    required: true
+    help_text: 'The Amazon order ID, for example 123-1234567-1234567. Allowed: up to 64 characters.'
+    placeholder: 123-1234567-1234567
+- operation_id: ask_buyer_about_order
+  title: Ask the buyer about an order
+  fields:
+  - name: order_id
+    label: Amazon order ID
+    widget_type: text
+    required: true
+    help_text: 'The Amazon order ID, for example 123-1234567-1234567. Allowed: up to 64 characters.'
+    placeholder: 123-1234567-1234567
+  - name: message
+    label: Message
+    widget_type: textarea
+    required: true
+    help_text: 'Plain text in the buyer''s language (see buyer_locale). No HTML or e-mail addresses; only links needed to complete the order. Allowed: up to 2000 characters.'
+    placeholder: 'Which colour would you like: blue or red?'
 - operation_id: search_catalog_items
   title: Search the Amazon catalog
   fields:

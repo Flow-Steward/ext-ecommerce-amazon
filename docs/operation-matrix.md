@@ -22,6 +22,8 @@ Scope: `marketplace` = the request names the connection's marketplace; `seller_r
 | `get_shipping_documents` | shipping | Shipping v2 getShipmentDocuments | Direct-to-Consumer Shipping (restricted) | US, UK, IT, FR, ES | shipping_business | none (read) | yes | writes a file |
 | `get_shipping_tracking` | shipping | Shipping v2 getTracking | Direct-to-Consumer Shipping (restricted) | US, UK, IT, FR, ES | shipping_business | none (read) | no | no |
 | `cancel_shipping_shipment` | shipping | Shipping v2 cancelShipment | Direct-to-Consumer Shipping (restricted) | US, UK, IT, FR, ES | shipping_business | `amazon_shipping_label_cancellation` | no | no |
+| `get_order_message_options` | messages | Messaging v1 getMessagingActionsForOrder<br>Messaging v1 GetAttributes | Buyer Communication | all 23 | marketplace | none (read) | no | no |
+| `ask_buyer_about_order` | messages | Messaging v1 createConfirmOrderDetails | Buyer Communication | all 23 | marketplace | `amazon_order_question` | no | no |
 | `search_catalog_items` | catalog_items | Catalog Items 2022-04-01 searchCatalogItems | Product Listing | all 23 | marketplace | none (read) | no | no |
 | `get_catalog_item` | catalog_items | Catalog Items 2022-04-01 getCatalogItem | Product Listing | all 23 | marketplace | none (read) | no | no |
 | `search_listings` | listings | Listings Items 2021-08-01 searchListingsItems | Product Listing | all 23 | marketplace | none (read) | no | no |
